@@ -38,14 +38,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build with Gradle
-        run: ./gradlew build --stacktrace
-
-      - name: Submit dependency graph
-        if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork }}
-        uses: gradle/actions/dependency-submission@v6
-        with:
-          dependency-graph: generate-and-submit
-          dependency-graph-continue-on-failure: false
+        run: ./gradlew -Pplatforms=fabric build --stacktrace
 
       - name: Setup Environment Variables
         run: |
@@ -63,23 +56,16 @@ jobs:
             build/libs
             **/build/libs/
 
-      - name: Release Version to GitHub
+      - name: Release Fabric community preview to GitHub
         uses: softprops/action-gh-release@v3
-        if: ${{ github.event.inputs.release }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release && github.repository == 'Minebuddy/BetterF3' && github.ref_name == 'release/fabric-26.4-v1' }}
         with:
           body_path: ${{ github.workspace }}/build/CHANGELOG.md
-          tag_name: v${{ env.mod_version }}
-          name: BetterF3 v${{ env.mod_version }}
+          tag_name: fabric-26.4-v1
+          name: BetterF3 – Minecraft 26.4 Fabric (Community Preview 1)
           target_commitish: ${{ github.sha }}
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true
           files: |
-            **/build/libs/BetterF3-*-NeoForge-*.jar
-            **/build/libs/BetterF3-*-Fabric-*.jar
-
-      - name: Release Version to 3rd Parties
-        if: ${{ github.event.inputs.release && github.triggering_actor == 'TreyRuffy' }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CURSE_API_KEY: ${{ secrets.TREY_CURSE_API_KEY }}
-          MODRINTH_TOKEN: ${{ secrets.TREY_MODRINTH_API_KEY }}
-        run: |
-          ./gradlew publish publishUnified --stacktrace
+            fabric/build/libs/BetterF3-*-Fabric-26.4.jar
